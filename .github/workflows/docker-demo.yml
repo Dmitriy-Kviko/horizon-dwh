@@ -1,0 +1,37 @@
+name: Docker demo
+
+on:
+  push:
+    branches: [main, docker-demo]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure demo passwords
+        run: |
+          umask 077
+          for name in POSTGRES_PASSWORD HORIZON_ELT_PASSWORD HORIZON_BI_PASSWORD LOYALTY_PASSWORD; do
+            printf '%s=%s\n' "$name" "$(openssl rand -hex 24)"
+          done > .env.docker
+      - name: Build Airflow and start Compose
+        run: docker compose --env-file .env.docker up -d --build --wait --wait-timeout 240
+      - name: Run DAG and reconcile sales
+        run: |
+          set -o pipefail
+          bash docker/demo.sh 2>&1 | tee docker-demo.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: docker-demo-log
+          path: docker-demo.log
+          if-no-files-found: ignore
+      - name: Stop Compose
+        if: always()
+        run: docker compose --env-file .env.docker down

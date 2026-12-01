@@ -13,6 +13,41 @@
 | [Дашборд Metabase](bi/dashboard.png) | Продажи по дням и топ-10 товаров по выручке |
 | [Код DAG](dags/horizon_elt.py), [модели dbt](dbt/models), [SQL](sql), [BI](bi) | Исходники и загрузка демонстрационных данных |
 
+## Запуск в Docker
+
+Нужны Docker и Docker Compose. Compose запускает PostgreSQL 16, Airflow 2.10.5 с dbt и Metabase 0.54.10. Airflow с dbt собирается из [Dockerfile](Dockerfile), образы сервисов указаны в [compose.yaml](compose.yaml).
+
+В корне репозитория создайте файл с паролями и запустите контейнеры.
+
+```bash
+(
+  umask 077
+  for name in POSTGRES_PASSWORD HORIZON_ELT_PASSWORD HORIZON_BI_PASSWORD LOYALTY_PASSWORD; do
+    printf '%s=%s\n' "$name" "$(openssl rand -hex 24)"
+  done
+) > .env.docker
+docker compose --env-file .env.docker up -d --build --wait
+bash docker/demo.sh
+```
+
+Создавайте `.env.docker` один раз. PostgreSQL создаёт базы и роли при первом запуске на пустом томе. Файл [docker/env.example](docker/env.example) показывает список параметров, включая порты. Демонстрационный скрипт загружает учебные данные, запускает DAG дважды за одну дату, сравнивает витрину и прогоняет остальные даты.
+
+Airflow доступен на `http://localhost:18080`. Имя пользователя `admin`, пароль Airflow создаёт при запуске. Его можно посмотреть владельцу стенда командой ниже.
+
+```bash
+docker compose --env-file .env.docker exec -T airflow cat /opt/airflow/standalone_admin_password.txt
+```
+
+Metabase доступен на `http://localhost:13000`. Пройдите настройку и подключите PostgreSQL с хостом `postgres`, портом `5432`, базой `horizon` и пользователем `horizon_bi`. Пароль берётся из `HORIZON_BI_PASSWORD` в `.env.docker`. Запросы для двух карточек приведены в разделе «Дашборд Metabase».
+
+На VPS веб-интерфейсы доступны через SSH-туннель. Выполните на своём компьютере, подставив SSH-адрес сервера.
+
+```bash
+ssh -N -L 18080:127.0.0.1:18080 -L 13000:127.0.0.1:13000 пользователь@сервер
+```
+
+Для остановки стенда выполните `docker compose --env-file .env.docker down`. Данные остаются в томах Docker.
+
 ## Локальный запуск
 
 Проверено с Python 3.12, PostgreSQL 16, Airflow 2.10.5, dbt Core 1.9.10 (адаптер postgres 1.9.1) и Metabase 0.54.10. Команды ниже предполагают Bash и запущенный PostgreSQL. Для метаданных локального Airflow используется его стандартная SQLite. Создайте учебные базы и роли в своём экземпляре PostgreSQL.

@@ -13,3 +13,5 @@ plugins/
 first.json
 repeated.json
 dbt/.user.yml
+
+.env.docker

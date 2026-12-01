@@ -1,0 +1,12 @@
+.git
+.venv
+.env
+.env.*
+.airflow
+**/__pycache__
+demo-data
+work
+dbt/target
+dbt/logs
+dbt/dbt_packages
+dbt/.user.yml
