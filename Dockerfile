@@ -1,5 +1,9 @@
 FROM apache/airflow:2.10.5-python3.12
 
+USER root
+RUN install -d -o airflow -g 0 /opt/horizon /opt/horizon/demo-data /opt/horizon/work
+USER airflow
+
 WORKDIR /opt/horizon
 COPY --chown=airflow:root requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
