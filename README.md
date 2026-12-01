@@ -22,10 +22,11 @@
 ```bash
 (
   umask 077
+  set -o noclobber
   for name in POSTGRES_PASSWORD HORIZON_ELT_PASSWORD HORIZON_BI_PASSWORD LOYALTY_PASSWORD; do
     printf '%s=%s\n' "$name" "$(openssl rand -hex 24)"
-  done
-) > .env.docker
+  done > .env.docker
+)
 docker compose --env-file .env.docker up -d --build --wait
 bash docker/demo.sh
 ```
@@ -47,6 +48,8 @@ ssh -N -L 18080:127.0.0.1:18080 -L 13000:127.0.0.1:13000 пользовател�
 ```
 
 Для остановки стенда выполните `docker compose --env-file .env.docker down`. Данные остаются в томах Docker.
+
+Результаты контрольного запуска и снимки экрана находятся в [разделе проверки Docker](docs/verification.md#проверка-в-docker).
 
 ## Локальный запуск
 
