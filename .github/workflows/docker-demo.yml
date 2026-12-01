@@ -26,6 +26,15 @@ jobs:
         run: |
           set -o pipefail
           bash docker/demo.sh 2>&1 | tee docker-demo.log
+      - name: Build Metabase dashboard from the mart
+        run: |
+          set -o pipefail
+          export HORIZON_BI_PASSWORD="$(sed -n 's/^HORIZON_BI_PASSWORD=//p' .env.docker)"
+          export METABASE_PASSWORD="Mb-$(openssl rand -hex 24)"
+          docker compose --env-file .env.docker exec -T \
+            -e METABASE_URL=http://metabase:3000 -e METABASE_EMAIL=student@example.test \
+            -e METABASE_PASSWORD -e HORIZON_BI_PASSWORD \
+            airflow python bi/create_dashboard.py | tee metabase-demo.log
       - name: Summarize Docker execution
         if: success()
         run: |
@@ -38,12 +47,18 @@ jobs:
             echo '```text'
             grep -E 'Сверка 2026-11-[0-9]+:|Повторный запуск не изменил|Суточный файл отсутствует' docker-demo.log | sed -E 's/^.*INFO - //; s/^.*WARNING - //'
             echo '```'
+            echo '## Запросы дашборда Metabase'
+            echo '```text'
+            grep 'строк' metabase-demo.log
+            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: docker-demo-log
-          path: docker-demo.log
+          path: |
+            docker-demo.log
+            metabase-demo.log
           if-no-files-found: ignore
       - name: Stop Compose
         if: always()
