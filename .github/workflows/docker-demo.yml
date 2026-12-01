@@ -26,6 +26,19 @@ jobs:
         run: |
           set -o pipefail
           bash docker/demo.sh 2>&1 | tee docker-demo.log
+      - name: Summarize Docker execution
+        if: success()
+        run: |
+          {
+            echo '## Контейнеры Docker'
+            echo '```text'
+            docker compose --env-file .env.docker ps --format 'table {{.Service}}\t{{.Image}}\t{{.Status}}'
+            echo '```'
+            echo '## Выполнение DAG и сверка продаж'
+            echo '```text'
+            grep -E 'Сверка 2026-11-[0-9]+:|Повторный запуск не изменил|Суточный файл отсутствует' docker-demo.log | sed -E 's/^.*INFO - //; s/^.*WARNING - //'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

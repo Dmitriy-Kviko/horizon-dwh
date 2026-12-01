@@ -6,7 +6,11 @@ USER airflow
 
 WORKDIR /opt/horizon
 COPY --chown=airflow:root requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Airflow и dbt требуют разные версии protobuf.
+RUN python -m venv /opt/horizon/dbt-venv \
+    && sed -n '/^dbt-/p' requirements.txt > /tmp/dbt-requirements.txt \
+    && /opt/horizon/dbt-venv/bin/pip install --no-cache-dir -r /tmp/dbt-requirements.txt \
+    && ln -s /opt/horizon/dbt-venv/bin/dbt /home/airflow/.local/bin/dbt
 COPY --chown=airflow:root dags/ dags/
 COPY --chown=airflow:root dbt/ dbt/
 COPY --chown=airflow:root sql/ sql/
